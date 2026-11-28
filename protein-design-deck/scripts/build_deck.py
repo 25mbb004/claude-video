@@ -93,12 +93,23 @@ def rounded(slide, name, cx, cy, w, h, color, shadow_on=True, radius=0.17):
     return s
 
 
-def picture(slide, name, file, cx, cy, w, h=None, rot=0, alpha=None, alt=""):
+def picture(slide, name, file, cx, cy, w, h=None, rot=0, alpha=None, alt="", crop_sq=False, round_adj=None):
     path = os.path.join(ASSETS, file)
     iw, ih = Image.open(path).size
+    if crop_sq:  # same centre-square crop on every slide so Morph only has to move/scale it
+        h = w
     h = h if h is not None else w * ih / iw
     p = slide.shapes.add_picture(path, 0, 0, Inches(w), Inches(h))
     p.name = name
+    if crop_sq:
+        p.crop_left = p.crop_right = (iw - ih) / 2 / iw
+    if round_adj:
+        p.auto_shape_type = MSO_SHAPE.ROUNDED_RECTANGLE
+        geom = p._element.spPr.find(qn("a:prstGeom"))
+        av = geom.find(qn("a:avLst"))
+        if av is None:
+            av = etree.SubElement(geom, qn("a:avLst"))
+        etree.SubElement(av, qn("a:gd"), name="adj", fmla=f"val {round_adj}")
     place(p, cx, cy, w, h, rot)
     p._element.nvPicPr.cNvPr.set("descr", alt)
     if alpha is not None:
@@ -150,10 +161,12 @@ BLOB_A = {1: (1.0, 7.0, 9.0, 0), 2: (0.6, 6.3, 8.4, -6), 3: (7.6, 6.9, 8.0, 8), 
 BLOB_B = {1: (12.2, 0.9, 3.0, 0), 2: (12.7, 2.9, 2.6, 25), 3: (0.4, 1.6, 3.4, -15), 4: (13.1, 0.2, 1.7, 0),
           5: (12.9, 7.2, 3.0, 20), 6: (13.0, 7.0, 2.6, -20), 7: (12.3, 0.9, 3.0, 0), 8: (13.0, 0.3, 1.8, 0)}
 HELIX = {1: (10.0, 3.9, 6.6, 15), 2: (11.7, 1.5, 2.6, 30), 3: (6.67, 3.95, 3.8, -20), 4: (12.0, 6.62, 0.95, 10),
-         5: (11.0, 4.0, 5.0, -10), 6: (12.4, 1.1, 1.6, -25), 7: (10.8, 3.9, 6.2, 12), 8: (11.8, 6.1, 1.7, 0)}
+         5: (12.3, 0.95, 1.4, -10), 6: (12.4, 1.1, 1.6, -25), 7: (10.8, 3.9, 6.2, 12), 8: (12.3, 6.4, 1.0, 0)}
 STRAND = {1: (6.67, 7.0, 12.5, 1.5, 0), 2: (2.6, 6.95, 4.8, 0.8, -2), 3: (9.5, 1.3, 6.5, 0.9, 0),
           4: (5.6, 4.22, 10.0, 0.55, 0), 5: (2.4, 7.05, 5.0, 0.65, 0), 6: (2.4, 7.0, 5.0, 0.7, 0),
           7: (2.4, 6.95, 5.0, 0.8, 0), 8: (2.4, 7.0, 5.0, 0.7, 0)}
+TOP7 = {1: (16.0, 3.95, 0.9), 2: (12.27, 3.95, 0.82), 3: (16.0, 3.95, 0.9), 4: (1.3, 5.525, 1.15),
+        5: (11.1, 3.3, 2.7), 6: (16.0, 3.3, 2.7), 7: (16.0, 3.3, 2.7), 8: (16.0, 3.3, 2.7)}
 ALPHA = {6: 45, 8: 45}  # blobs fade on slides 6 and 8
 
 # Grid used for the cards on slide 3
@@ -252,10 +265,10 @@ def fill_card(shape, st, i, n):
 # ---------- speaker notes (rehearsal scripts, signposting from the handout) ----------
 NOTES = {
  1: "[~0:10]  Good morning. My name is Linuk. Every protein you've studied so far was made by evolution. Today I'll talk about proteins that weren't.\n\nCUE: Hook. Evolution made every protein you know. Today: ones it didn't.",
- 2: "[~0:50]  A protein's sequence determines its 3D shape, and that shape determines its function. Evolution has only tried a tiny fraction of the possible sequences. Most of you have heard of AlphaFold, which predicts the shape of a protein that already exists. The purpose of this presentation is to explain the opposite problem: starting from a shape we want, and working backwards to a sequence that would produce it. That's called de novo protein design.\n\nCUE: Tiny fraction. Prediction vs design. Aim.",
+ 2: "[~0:50]  A protein's sequence determines its 3D shape, and that shape determines its function. Evolution has only tried a tiny fraction of the possible sequences. Most of you have heard of AlphaFold, which predicts the shape of a protein that already exists. The purpose of this presentation is to explain the opposite problem: starting from a shape we want, and working backwards to a sequence that would produce it. That's called de novo protein design. (Point at the small image in the Design card: that is a real protein designed on a computer, called Top7.)\n\nCUE: Tiny fraction. Prediction vs design. Aim.",
  3: "[~0:50]  Four key terms. De novo means 'from new': a protein that is not derived from any existing one. The backbone is the protein's structural skeleton, without the side chains. A generative model is AI that creates new examples rather than classifying existing ones. The same family of AI that generates images can generate protein shapes: it starts with random noise and gradually refines it into something structured. And a binder is a protein designed to stick tightly to one chosen target molecule.\n\nCUE: De novo. Backbone. Generative model. Binder.\n(If running over: drop the generative model card and define it in one phrase on the next slide.)",
- 4: "[~1:50]  As illustrated in this diagram, the process begins when the researcher specifies a goal, for example a protein that binds to one chosen target. Subsequently, the generative model builds a three-dimensional backbone. It works rather like an AI image generator: it starts from random noise and gradually refines it into an ordered, folded shape. Next, a second step decides which amino acid sequence would actually produce that backbone. Now comes the most important step. Before anyone touches a bench, the designed sequence is fed into a structure prediction model, essentially AlphaFold, to check whether it folds back into the shape we asked for. If it doesn't, the design is discarded. Only the survivors are synthesised as genes, expressed in cells, and tested in the lab. Most still fail, and those results feed back into the next round.\n\nCUE: Goal, backbone, sequence, verify, lab, iterate. PAUSE ON THE VERIFY STEP. Point at the diagram.",
- 5: "[~1:10]  This technique plays a crucial role in modern biotechnology. In 2024, half the Nobel Prize in Chemistry went to David Baker specifically for computational protein design; the other half went to the AlphaFold team for prediction. Designed proteins are being used as novel enzymes, as vaccine scaffolds, and as research reagents. What's striking is the timeline: this went from barely working to Nobel-recognised within about a decade.\n\nCUE: Nobel 2024. Enzymes. Vaccines. Research tools.\n(If running over: cover only Nobel + enzymes aloud.)",
+ 4: "[~1:50]  As illustrated in this diagram, the process begins when the researcher specifies a goal, for example a protein that binds to one chosen target. Subsequently, the generative model builds a three-dimensional backbone. It works rather like an AI image generator: it starts from random noise and gradually refines it into an ordered, folded shape. Next, a second step decides which amino acid sequence would actually produce that backbone. Now comes the most important step. Before anyone touches a bench, the designed sequence is fed into a structure prediction model, essentially AlphaFold, to check whether it folds back into the shape we asked for. If it doesn't, the design is discarded. Only the survivors are synthesised as genes, expressed in cells, and tested in the lab. Most still fail, and those results feed back into the next round. (Bottom left: Top7, a real designed protein that came out of this kind of process.)\n\nCUE: Goal, backbone, sequence, verify, lab, iterate. PAUSE ON THE VERIFY STEP. Point at the diagram.",
+ 5: "[~1:10]  This technique plays a crucial role in modern biotechnology. In 2024, half the Nobel Prize in Chemistry went to David Baker specifically for computational protein design; the other half went to the AlphaFold team for prediction. Designed proteins are being used as novel enzymes, as vaccine scaffolds, and as research reagents. What's striking is the timeline: this went from barely working to Nobel-recognised within about a decade. This image is Top7, designed in 2003: an early proof that a computer can design a fold not seen in nature. It was rare then; the deep-learning tools in this talk are what made it far more routine.\n\nCUE: Nobel 2024. Enzymes. Vaccines. Research tools.\n(If running over: cover only Nobel + enzymes aloud.)",
  6: "[~0:50]  Despite these advantages, several limitations remain. Success rates are still modest: a design that looks perfect on screen often doesn't express or fold in a real cell, so wet-lab validation is essential. Models also tend to produce rigid, idealised structures, whereas real proteins flex and move. And because the same methods that design a useful binder could in principle design a harmful one, access to the most capable systems is increasingly restricted to verified research institutions. That governance question is now part of the science.\n\nCUE: Low success. Rigid shapes. Bias. Dual-use.\n(Never cut this slide: it carries marks for scientific accuracy.)",
  7: "[~0:40]  In conclusion, this advancement has significant implications for molecular biology. We've moved from reading what nature wrote to writing our own. But the computer only proposes; experiments still decide. Thank you, and I'm happy to take questions.\n\nCUE: Design + verify. The lab decides.",
  8: "[~0:10]  Leave this slide up for questions.\n\nQ&A PREP\n- How is this different from AlphaFold? AlphaFold predicts the shape of an existing sequence. Design goes the other way: you start with the shape you want and work out a sequence for it.\n- What's the actual success rate? It varies a lot by target and has improved fast, but most designs still fail. That's why the in-silico filtering step matters: it's cheap to discard a bad design on screen and expensive to discard one at the bench.\n- Could this be misused? Yes, which is why it's an actively governed area and access to the strongest tools is restricted to verified institutions.\n\nCUE: Thank you. Questions.",
@@ -269,6 +282,8 @@ REFS = [
      ("Science, 378", 1), ("(6615), 49–56. https://doi.org/10.1126/science.add2187", 0)],
     [("Jumper, J., Evans, R., Pritzel, A., Green, T., Figurnov, M., Ronneberger, O., … Hassabis, D. (2021). Highly accurate protein structure prediction with AlphaFold. ", 0),
      ("Nature, 596", 1), ("(7873), 583–589. https://doi.org/10.1038/s41586-021-03819-2", 0)],
+    [("Kuhlman, B., Dantas, G., Ireton, G. C., Varani, G., Stoddard, B. L., & Baker, D. (2003). Design of a novel globular protein fold with atomic-level accuracy. ", 0),
+     ("Science, 302", 1), ("(5649), 1364\u20131368. https://doi.org/10.1126/science.1089427", 0)],
     [("The Nobel Prize. (2024, October 9). ", 0), ("Press release: The Nobel Prize in Chemistry 2024", 1),
      (". https://www.nobelprize.org/prizes/chemistry/2024/press-release/", 0)],
     [("Watson, J. L., Juergens, D., Bennett, N. R., Trippe, B. L., Yim, J., Eisenach, H. E., … Baker, D. (2023). De novo design of protein structure and function with RFdiffusion. ", 0),
@@ -334,6 +349,13 @@ def build(n):
         write(chip.text_frame, [[R("AIM", 18, FOREST, HEAD)]], MSO_ANCHOR.MIDDLE, (0, 0, 0, 0), PP_ALIGN.CENTER)
         textbox(s, "s2_aim_text", 7.6, 5.75, 10.2, 0.9, [[R("Explain how AI designs new proteins, and why it matters", 22, FOREST)]], MSO_ANCHOR.MIDDLE)
 
+    if n == 4:
+        rounded(s, "s4_img_card", 2.775, 5.525, 4.35, 1.35, WHITE)
+        textbox(s, "s4_img_caption", 3.5, 5.525, 2.75, 1.2, [dict(runs=[R("Top7 (2003)", 18, GREEN, HEAD)], after=2), [R("Designed on a computer", 14, FOREST)]], MSO_ANCHOR.MIDDLE)
+    if n == 5:
+        rounded(s, "s5_img_card", 11.1, 4.03, 3.3, 4.5, WHITE)
+        textbox(s, "s5_img_caption", 11.1, 5.45, 2.95, 1.4, [dict(runs=[R("Top7 (2003)", 22, GREEN, HEAD)], after=3), [R("Designed on a computer: a fold not seen in nature", 18, FOREST)]], MSO_ANCHOR.TOP)
+
     # 3) cards / nodes (persistent)
     for i in range(4):
         cs = card_state(n, i)
@@ -345,6 +367,9 @@ def build(n):
         sh = rounded(s, nm, pos[0], pos[1], NW, NH, MINT if j == 0 else WHITE, n == 4)
         num, h, cap = NODE_TEXT[4 + j]
         write(sh.text_frame, [dict(runs=[R(num + "  ", 20, EMER, HEAD), R(h, 20, FOREST, HEAD)], after=3), [R(cap, 14, FOREST)]], MSO_ANCHOR.MIDDLE, (0.18, 0.08, 0.14, 0.08))
+
+    tx = TOP7[n]
+    picture(s, "!!ImgTop7", "top7_pdb1qys.jpg", tx[0], tx[1], tx[2], alt="Ribbon diagram of Top7 (PDB 1QYS), a computationally designed protein with a fold not seen in nature", crop_sq=True, round_adj=9000)
 
     # 4) arrows (persistent; tiny when not on slide 4)
     for k, (ax, ay, ar) in enumerate(ARROWS):
@@ -360,7 +385,7 @@ def build(n):
     # 5) overlays
     if n == 4:
         line(s, "s4_iterate_curve", N6[0] - NW / 2, R2Y, NODE_POS[1][0], R1Y + NH / 2 + 0.02, EMER, 2.5, arrow=True, curved=True)
-        textbox(s, "s4_iterate_label", 2.95, 4.95, 3.0, 0.4, [[R("feed back, iterate", 14, GREEN, HEAD)]], MSO_ANCHOR.MIDDLE, align=PP_ALIGN.RIGHT)
+        textbox(s, "s4_iterate_label", 3.45, 4.62, 3.0, 0.4, [[R("feed back, iterate", 14, GREEN, HEAD)]], MSO_ANCHOR.MIDDLE, align=PP_ALIGN.RIGHT)
         x4, x2 = NODE_POS[3][0], NODE_POS[1][0]
         line(s, "s4_no_up", x4, 2.3, x4, 1.95, AMBER, 2.5)
         line(s, "s4_no_across", x4, 1.95, x2, 1.95, AMBER, 2.5)
@@ -376,7 +401,7 @@ def build(n):
             px, py = S6_POS[i]
             glyph(s, f"s6_glyph{i + 1}", kind, px - S6W / 2 + 0.7, py - S6H / 2 + 0.65, 0.78, AMBER_PALE, AMBER, bang)
     if n == 8:
-        refs = textbox(s, "s8_refs", 6.65, 3.55, 12.1, 3.6, [], MSO_ANCHOR.TOP)
+        refs = textbox(s, "s8_refs", 6.65, 3.4, 12.1, 3.4, [], MSO_ANCHOR.TOP)
         tf = refs.text_frame
         tf.word_wrap = True
         first = True
@@ -392,8 +417,9 @@ def build(n):
                 run.font.color.rgb = rgb(FOREST)
 
     if n == 8:
-        rounded(s, "s8_peer_card", 6.67, 4.85, 12.13, 0.7, WHITE)
-        textbox(s, "s8_peer_text", 6.67, 4.85, 11.6, 0.7, [[R("Peer-reviewed: ", 16, GREEN, HEAD), R("Watson et al. (2023) \u00b7 Dauparas et al. (2022) \u00b7 Jumper et al. (2021)", 16, FOREST)]], MSO_ANCHOR.MIDDLE)
+        rounded(s, "s8_peer_card", 6.67, 5.5, 12.13, 0.62, WHITE)
+        textbox(s, "s8_peer_text", 6.67, 5.5, 11.6, 0.62, [[R("Peer-reviewed: ", 16, GREEN, HEAD), R("Watson (2023) \u00b7 Dauparas (2022) \u00b7 Jumper (2021) \u00b7 Kuhlman (2003)", 16, FOREST)]], MSO_ANCHOR.MIDDLE)
+        textbox(s, "s8_img_credit", 6.67, 6.1, 11.6, 0.3, [[R("Top7 image: PDB 1QYS rendering, EBI/MSD, public domain (Wikimedia Commons)", 12, FOREST)]], MSO_ANCHOR.MIDDLE)
 
     # 6) trackers (persistent progress dots)
     act = TRACK_ACTIVE.get(n)
