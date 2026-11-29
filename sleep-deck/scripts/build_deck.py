@@ -109,11 +109,10 @@ def oval(slide, name, cx, cy, d, color, alpha=None):
 
 
 def photo(slide, name, file, cx, cy, d, alt):
-    """Square real photo cropped to a circle. Same file/crop on every slide; only move + scale."""
+    """Real NASA photo, already cut out to a transparent disc (see prep_assets.py). Same file on every slide; only move + scale."""
     p = slide.shapes.add_picture(os.path.join(ASSETS, file), 0, 0, Inches(d), Inches(d))
     p.name = name
     place(p, cx, cy, d, d)
-    p.auto_shape_type = MSO_SHAPE.OVAL
     p._element.nvPicPr.cNvPr.set("descr", alt)
     return p
 
@@ -421,8 +420,8 @@ def build(n):
         textbox(s, "s8_credit", 5.4, 6.55, 9.6, 0.3, [[R("Moon and Sun photographs: NASA (public domain), via Wikimedia Commons", 12, SLATE)]], MSO_ANCHOR.MIDDLE)
 
     # 2b) real hero photos sit above panels so the Sun/Moon can act as diagram icons
-    m = MOON[n]; photo(s, "!!Moon", "moon_nasa.jpg", m[0], m[1], m[2], "Photograph of the full Moon (NASA)")
-    u = SUN[n]; photo(s, "!!Sun", "sun_nasa_sdo.jpg", u[0], u[1], u[2], "Photograph of the Sun from NASA's Solar Dynamics Observatory")
+    m = MOON[n]; photo(s, "!!Moon", "moon_nasa.png", m[0], m[1], m[2], "Photograph of the full Moon (NASA)")
+    u = SUN[n]; photo(s, "!!Sun", "sun_nasa_sdo.png", u[0], u[1], u[2], "Photograph of the Sun from NASA's Solar Dynamics Observatory")
 
     # 3) persistent cards
     for i in range(4):
