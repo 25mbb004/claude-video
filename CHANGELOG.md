@@ -2,6 +2,14 @@
 
 All notable changes to `/watch` are documented here.
 
+## [0.3.0] — 2026-12-10
+
+### Added
+- **`/video-edit` skill** (`skills/video-edit/`). Local ffmpeg editing that pairs with `/watch`: `/watch` supplies the timestamps, `/video-edit` renders the cuts.
+  - `scripts/cut.py` does frame-accurate multi-segment `--keep` / `--remove` in one re-encode pass. Overlapping ranges are merged, joins get an 8 ms de-click fade, video-only and audio-only inputs work, `--dry-run` previews the plan, and long cut lists go through a filter-script file.
+  - `references/recipes.md` covers join, crossfade, reframe (bars / crop / blurred fill), speed, audio replace / ducking / loudnorm, captions, overlays, compression, GIFs, and silence / scene detection. Every recipe was smoke-tested against synthesized media.
+  - `tests/test_video_edit_cut.py` adds 21 tests (parsing, planning, and real renders checked for output duration).
+
 ## [0.2.0] — 2026-06-29
 
 ### Added
