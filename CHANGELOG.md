@@ -2,7 +2,7 @@
 
 All notable changes to `/watch` are documented here.
 
-## [Unreleased]
+## [0.3.0] — 2026-12-10
 
 ### Added
 - **`/video-edit` skill** (`skills/video-edit/`). Local ffmpeg editing that pairs with `/watch`: `/watch` supplies the timestamps, `/video-edit` renders the cuts.

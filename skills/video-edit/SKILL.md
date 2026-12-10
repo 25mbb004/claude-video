@@ -1,6 +1,6 @@
 ---
 name: video-edit
-version: "0.2.0"
+version: "0.3.0"
 description: Edit video files locally with ffmpeg. Use for trimming, cutting out sections (filler, dead air, mistakes), joining clips, crossfades, reframing to 9:16 / 1:1 / 4:5, speed changes, swapping or ducking audio, loudness normalisation, burning in captions, logos and titles, compressing, converting, GIFs and thumbnails. Pairs with /watch, which supplies the timestamps that say where to cut.
 argument-hint: "<video-path> <what to do>"
 allowed-tools: Bash, Read, AskUserQuestion
