@@ -19,7 +19,9 @@
     "yt-dlp",
     "ffmpeg",
     "multimodal",
-    "frames"
+    "frames",
+    "video-editing",
+    "editing"
   ],
   "skills": "./skills/",
   "interface": {

@@ -200,6 +200,20 @@ Other knobs (passed to `scripts/watch.py`):
 - `--no-dedup` — keep near-duplicate frames. By default a frame-delta pass drops frames that are visually near-identical to the one before them (held slides, static screen recordings, paused video), so the frame budget is spent on distinct content; this flag turns that off.
 - `--out-dir DIR` — keep working files somewhere specific (default: auto-generated tmp dir).
 
+## Editing — `/video-edit`
+
+The same install also adds `/video-edit`, which turns what `/watch` saw into rendered cuts. `/watch` supplies the timestamps, and `/video-edit` runs ffmpeg locally. No API keys and no uploads.
+
+```
+/video-edit ~/Movies/talk.mp4 cut the false starts and dead air
+/video-edit podcast.mp4 make a 45-second vertical clip of the best answer, with captions
+/video-edit demo.mov compress to under 25 MB for Slack
+```
+
+- **Frame-accurate multi-cut** via the bundled `skills/video-edit/scripts/cut.py` (`--keep` / `--remove` ranges, one re-encode pass, A/V in sync, de-clicked joins, `--dry-run` to preview the plan).
+- **Recipes** for everything else in `skills/video-edit/references/recipes.md`: join, crossfade, reframe to 9:16 / 1:1 / 4:5 (bars, crop, blurred fill), speed, audio replace and ducking, -14 LUFS loudness, captions, logo/title/fades, compression, GIFs, and silence/scene detection.
+- Always writes a new file, shows the cut plan before removing content you didn't list, and checks the output with `ffprobe` (and a frame grab for visual changes).
+
 ## Limits
 
 - **Long-video accuracy depends on the detail mode.** On the capped modes (`efficient`, default `balanced`) coverage thins out past ~10 minutes — the frame cap spreads across the whole clip, so the script prints a "sparse scan" warning and you're better off re-running focused with `--start`/`--end`. `token-burner` lifts the cap and keeps *every* scene-change frame across the full video, so it stays complete on longer clips at the cost of more image tokens. The 10-minute mark is guidance for the capped modes, not a hard ceiling.
@@ -220,6 +234,10 @@ Other knobs (passed to `scripts/watch.py`):
 │       ├── config.py             # shared config (~/.config/watch/.env)
 │       ├── setup.py              # preflight + installer
 │       └── build-skill.sh        # build dist/watch.skill for claude.ai upload (dev-only)
+├── skills/video-edit/            # self-contained editing skill (/video-edit)
+│   ├── SKILL.md                  # editing workflow + ground rules
+│   ├── scripts/cut.py            # frame-accurate multi-segment cut (pure stdlib)
+│   └── references/recipes.md     # ffmpeg recipes: join, reframe, audio, captions, compress, …
 ├── hooks/                        # SessionStart status hook (Claude Code only)
 ├── .claude-plugin/               # plugin.json + marketplace.json (Claude Code)
 ├── .codex-plugin/                # plugin.json — Codex/agents manifest ("skills": "./skills/")
